@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard de Cotações - Kaiani</title>
+<link rel="stylesheet" href="estilos.css?v=20261211-2">
+<script src="chart.umd.min.js?v=20261211-2"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">K</span>
+    <div>
+      <h1>Cotações Kaiani</h1>
+      <span class="sub" id="sub-info">Carregando dados...</span>
+    </div>
+  </div>
+
+  <div class="dolar-box" id="dolar-box">
+    <div class="dolar-label">USD / BRL · tempo real</div>
+    <div class="dolar-value">
+      <span id="dolar-valor">--</span>
+      <small>R$</small>
+      <span class="dolar-var" id="dolar-var"></span>
+    </div>
+    <div class="dolar-meta" id="dolar-meta">consultando...</div>
+  </div>
+
+  <div class="top-actions">
+    <button id="btn-recarregar" class="btn">↻ Recarregar</button>
+  </div>
+</header>
+
+<div class="faixa-aviso" id="aviso-chart" style="display:none">
+  Não foi possível carregar a biblioteca de gráficos (sem conexão). Os indicadores e as tabelas continuam funcionando.
+</div>
+
+<section class="toolbar">
+  <nav class="tabs" id="tabs"></nav>
+  <div class="filtros">
+    <div class="filtro">
+      <label>Fornecedor</label>
+      <div id="ms-fornecedor"></div>
+    </div>
+    <div class="filtro">
+      <label>End use / Aplicação</label>
+      <div id="ms-enduse"></div>
+    </div>
+    <div class="filtro">
+      <label>Liga e têmpera</label>
+      <div id="ms-liga"></div>
+    </div>
+    <div class="filtro">
+      <label>Espessura</label>
+      <div id="ms-espessura"></div>
+    </div>
+    <div class="filtro">
+      <label>Período</label>
+      <div class="periodo">
+        <input type="date" id="f-de" title="Data inicial">
+        <span>até</span>
+        <input type="date" id="f-ate" title="Data final">
+      </div>
+    </div>
+    <div class="filtro">
+      <label>Unidade de preço</label>
+      <div class="toggle" id="toggle-unidade">
+        <button data-u="usd" class="ativo">US$/kg</button>
+        <button data-u="brl">R$/kg</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<main>
+  <div id="view-tipo">
+  <div class="secao-titulo">Mercado · preços atuais</div>
+  <section class="kpis" id="kpis"></section>
+
+  <div class="secao-titulo">Comparativo mensal de mercado</div>
+  <section class="grade grade-mercado">
+    <div class="card mini">
+      <div class="card-head">
+        <h2>Dólar <span class="tag-info">R$/US$</span></h2>
+        <span class="card-sub" id="sub-merc-dolar"></span>
+      </div>
+      <div class="chart-wrap"><canvas id="c-merc-dolar"></canvas></div>
+    </div>
+
+    <div class="card mini">
+      <div class="card-head">
+        <h2>MidWest <span class="tag-info">US$/t</span></h2>
+        <span class="card-sub" id="sub-merc-midwest"></span>
+      </div>
+      <div class="chart-wrap"><canvas id="c-merc-midwest"></canvas></div>
+    </div>
+
+    <div class="card mini">
+      <div class="card-head">
+        <h2>LME <span class="tag-info">US$/t</span></h2>
+        <span class="card-sub" id="sub-merc-lme"></span>
+      </div>
+      <div class="chart-wrap"><canvas id="c-merc-lme"></canvas></div>
+    </div>
+
+    <div class="card mini">
+      <div class="card-head">
+        <h2>Rotterdam <span class="tag-info">US$/t</span></h2>
+        <span class="card-sub" id="sub-merc-rotterdam"></span>
+      </div>
+      <div class="chart-wrap"><canvas id="c-merc-rotterdam"></canvas></div>
+    </div>
+
+    <div class="card mini">
+      <div class="card-head">
+        <h2>SMM <span class="tag-info">US$/t</span></h2>
+        <span class="card-sub" id="sub-merc-smm"></span>
+      </div>
+      <div class="chart-wrap"><canvas id="c-merc-smm"></canvas></div>
+    </div>
+  </section>
+
+  <div class="secao-titulo">Preço médio por fornecedor</div>
+  <section class="grade">
+    <div class="card span-2">
+      <div class="card-head">
+        <h2>Preço médio por fornecedor <span class="tag-info">barras · condição de pagamento no tooltip</span></h2>
+        <span class="card-sub" id="sub-fornecedores"></span>
+      </div>
+      <div class="chart-wrap"><canvas id="c-fornecedores"></canvas></div>
+    </div>
+  </section>
+
+  <div class="secao-titulo">Custo de estoque (LME + Prêmio + Conversion)</div>
+  <section class="grade">
+    <div class="card span-2">
+      <div class="card-head">
+        <h2>Custo de estoque por item <span class="tag-info">empilhado · R$/kg · valores no topo</span></h2>
+        <span class="card-sub" id="sub-historico"></span>
+      </div>
+      <div class="chart-wrap"><canvas id="c-historico"></canvas></div>
+      <div class="chave-cores">
+        <span class="pt"><i style="background:#0e5c8f"></i>LME</span>
+        <span class="pt"><i style="background:#8e5cc7"></i>Prêmio</span>
+        <span class="pt"><i style="background:#e07b39"></i>Conversion</span>
+        <span class="pt">Total no topo = custo de estoque (R$/kg)</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Composição do item em foco <span class="tag-info">empilhado · R$/kg</span></h2>
+        <span class="card-sub" id="sub-foco"></span>
+      </div>
+      <div class="chart-wrap"><canvas id="c-tendencia"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Condição de pagamento</h2>
+        <span class="card-sub" id="sub-pgto"></span>
+      </div>
+      <div class="pgto-box">
+        <div class="pgto-atual" id="pgto-atual"></div>
+        <div class="pgto-hist" id="pgto-historico"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="secao-titulo">Detalhamento</div>
+  <section class="grade">
+    <div class="card span-2">
+      <div class="card-head">
+        <h2>Itens cotados</h2>
+        <span class="card-sub" id="sub-tabela"></span>
+      </div>
+      <div class="tabela-wrap">
+        <table id="tabela-itens">
+          <thead>
+            <tr>
+              <th>Item</th><th>Fornecedor</th><th>Origem</th><th>Última cotação</th>
+              <th class="num">Preço US$/kg</th><th class="num">Preço R$/kg</th>
+              <th class="num">Δ vs anterior</th><th>Condição de pagamento atual</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="nota-tabela">Preço R$/kg: usa o "Valor de estoque R$/kg" da planilha quando existir; caso contrário, converte o preço cotado em US$/kg pelo câmbio do período.</p>
+    </div>
+  </section>
+  </div>
+
+  <div id="view-homolog" style="display:none">
+    <div class="secao-titulo">Fornecedores Homologados</div>
+    <section class="kpis" id="homolog-kpis"></section>
+    <section id="homolog-grupos"></section>
+  </div>
+</main>
+
+<footer class="rodape">
+  <span id="rodape-info"></span>
+</footer>
+
+<script src="app.js?v=20261211-2"></script>
+</body>
+</html>
